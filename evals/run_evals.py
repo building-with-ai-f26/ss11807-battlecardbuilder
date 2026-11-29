@@ -568,7 +568,28 @@ def run(target_kind, label, only=None, runs=RUNS):
 # ---------------------------------------------------------------------------
 # Scorecard: one table across all saved results
 # ---------------------------------------------------------------------------
-ORDER = ["build3", "baseline", "after-fix"]
+ORDER = ["build3", "baseline", "after-fix", "after-fix-2"]
+NAMES = {"build3": "Build 3", "baseline": "Baseline", "after-fix": "Fix 1", "after-fix-2": "Fix 2"}
+KEY = ("Build 3 = last week's version · Baseline = Build 4 before fixes · Fix 1 = summaries use only facts in "
+       "the article text (full text no longer cut to 1,200 characters) · Fix 2 = Fix 1 + room for long scoring "
+       "answers (no silent fallback to ranking without AI)")
+
+
+def pick_stats(data):
+    """Per-pick grader results for one version: picks, added facts, off topic, repeats, no-AI sections."""
+    picks = invented = off = repeats = 0
+    no_ai = []
+    for r in data["results"]:
+        for sec in (r.get("detail") or {}).get("sections") or []:
+            if sec["picks"] and all(p.get("relevance") in (None, "", "None") for p in sec["picks"]):
+                no_ai.append(f"case {r['case']} run {r['run']} {sec['category']}")
+            for v in (sec.get("verdict") or {}).get("picks", []):
+                picks += 1
+                invented += bool(v.get("invented"))
+                off += not v.get("on_topic", True)
+                repeats += v.get("same_story_as", v["id"]) != v["id"]
+    pct = lambda n: f"{n / picks:.0%}" if picks else ""
+    return {"picks": picks, "invented": pct(invented), "off": pct(off), "repeats": repeats, "no_ai": no_ai}
 
 
 def scorecard():
@@ -576,7 +597,7 @@ def scorecard():
              for f in os.listdir(RESULTS) if f.endswith(".json")}
     labels = [l for l in ORDER if l in files] + sorted(l for l in files if l not in ORDER)
     mark = {"pass": "✅ pass", "fail": "❌ fail", "n/a": "· n/a", "error": "⚠️ error"}
-    head = ["#", "Type", "Case"] + [f"{l} run {n}" for l in labels for n in (1, 2)]
+    head = ["#", "Type", "Case"] + [f"{NAMES.get(l, l)} · run {n}" for l in labels for n in (1, 2)]
     rows = []
     for case in CASES:
         row = [str(case["id"]), case["type"], case["name"]]
@@ -592,8 +613,14 @@ def scorecard():
             totals.append(f"**{sum(x['status'] == 'pass' for x in rs)} / {len(rs)}**")
     rows.append(totals)
     md = ["# Press Pass eval scorecard", "",
-          "10 cases (5 normal, 3 messy, 2 adversarial), each run twice. Rules per case in `evals/cases.md`.", "",
+          "10 cases (5 normal, 3 messy, 2 adversarial), each run twice. Rules per case in `evals/cases.md`.", "", KEY, "",
           "| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows]
+    stats_head = ["Version", "Picks graded", "Summary adds facts", "Off topic", "Repeated stories",
+                  "Sections ranked without AI"]
+    stats = [[NAMES.get(l, l), str(st["picks"]), st["invented"], st["off"], str(st["repeats"]), str(len(st["no_ai"]))]
+             for l in labels for st in [pick_stats(files[l])]]
+    md += ["", "## Every pick, graded (cases 1-4 and 6-7, both runs)", "",
+           "| " + " | ".join(stats_head) + " |", "|" + "---|" * len(stats_head)] + ["| " + " | ".join(r) + " |" for r in stats]
     md += ["", "## Your stories found (cases 1-3)", "", "| Version | Run | Convera | Greenhouse | Ledger |", "|---|---|---|---|---|"]
     for l in labels:
         for n in (1, 2):
@@ -602,29 +629,30 @@ def scorecard():
                 r = next((x for x in files[l]["results"] if x["case"] == cid and x["run"] == n), None)
                 d = (r or {}).get("detail", {})
                 cells.append(f"{d['human_found']}/{d['human_total']} ({d['human_found_in_picks']} in picks)" if "human_total" in d else "")
-            md.append(f"| {l} | {n} | " + " | ".join(cells) + " |")
+            md.append(f"| {NAMES.get(l, l)} | {n} | " + " | ".join(cells) + " |")
     md += ["", "## Costs", "", "| Version | App (Exa + Haiku) | Grader | Exa text for grading |", "|---|---|---|---|"]
     for l in labels:
         c = files[l]["cost_usd"]
-        md.append(f"| {l} | ${c['app']:.3f} | ${c['grader']:.3f} | ${c['exa_for_grading']:.3f} |")
+        md.append(f"| {NAMES.get(l, l)} | ${c['app']:.3f} | ${c['grader']:.3f} | ${c['exa_for_grading']:.3f} |")
     md += ["", "## Why each case failed", ""]
     for l in labels:
         for r in files[l]["results"]:
             if r["status"] in ("fail", "error"):
                 broken = [k for k, ok in r.get("rules", {}).items() if not ok]
-                md.append(f"- **{l} · case {r['case']} run {r['run']}**: " + "; ".join(broken or [r.get("why", "")]))
+                md.append(f"- **{NAMES.get(l, l)} · case {r['case']} run {r['run']}**: " + "; ".join(broken or [r.get("why", "")]))
                 for note in r.get("detail", {}).get("notes", [])[:6]:
                     md.append(f"  - {note}")
     text = "\n".join(md) + "\n"
     open(os.path.join(EVALS, "scorecard.md"), "w").write(text)
-    open(os.path.join(EVALS, "scorecard.html"), "w").write(scorecard_html(head, rows))
+    open(os.path.join(EVALS, "scorecard.html"), "w").write(scorecard_html(head, rows, stats_head, stats))
     print(text)
 
 
-def scorecard_html(head, rows):
+def scorecard_html(head, rows, stats_head=(), stats=()):
     esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace("**", "")
     cells = lambda r, tag: "".join(f"<{tag}>{esc(c)}</{tag}>" for c in r)
     body = "".join(f"<tr>{cells(r, 'td')}</tr>" for r in rows)
+    stats_body = "".join(f"<tr>{cells(r, 'td')}</tr>" for r in stats)
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Press Pass eval scorecard</title>
 <style>body{{font-family:Georgia,serif;background:#faf8f3;color:#1b1b1b;padding:24px}}
 h1{{font-size:28px;border-top:3px solid #1b1b1b;border-bottom:1px solid #1b1b1b;padding:6px 0;margin:0 0 6px}}
@@ -632,10 +660,15 @@ p{{font-style:italic;color:#6d6a63;margin:0 0 14px}}
 table{{border-collapse:collapse;font-family:Inter,-apple-system,sans-serif;font-size:13px}}
 th,td{{border-bottom:1px solid #d9d4c9;padding:7px 10px;text-align:left;white-space:nowrap}}
 th{{font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #1b1b1b}}
-tr:last-child td{{font-weight:700;border-top:1px solid #1b1b1b}}</style></head><body>
+.cases tr:last-child td{{font-weight:700;border-top:1px solid #1b1b1b}}
+h2{{font-size:18px;margin:26px 0 4px}}
+.key{{font-style:normal;font-family:Inter,-apple-system,sans-serif;font-size:12px;color:#1b1b1b}}</style></head><body>
 <h1>Press Pass · 10-case eval scorecard</h1><p>5 normal, 3 messy, 2 adversarial cases, each run twice; graded pass/fail
 (code checks + a separate grader model that isn't told which version it's grading).</p>
-<table><tr>{cells(head, 'th')}</tr>{body}</table></body></html>"""
+<p class="key">{esc(KEY)}</p>
+<table class="cases"><tr>{cells(head, 'th')}</tr>{body}</table>
+<h2>Every pick, graded</h2><p>Each article the app put in a newsletter section (cases 1-4, 6-7, both runs).</p>
+<table><tr>{cells(stats_head, 'th')}</tr>{stats_body}</table></body></html>"""
 
 
 if __name__ == "__main__":
