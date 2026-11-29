@@ -183,12 +183,19 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4 week: live on Render, with sign-in, explained scoring, full-text summaries, per-client learning from past newsletters and a newspaper-style design<br />
+        <strong>Current Status:</strong> Build 4: live on Render, with sign-in, explained scoring, full-text summaries, per-client learning from past newsletters and a newspaper-style design, now tested with a 10-case eval (Track A)<br />
+        <strong>Eval:</strong> <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/cases.md">the 10 cases and rules</a> · <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/scorecard.md">full scorecard with every failure</a><br />
         <strong>Live app:</strong> <a href="https://ss11807-battlecardbuilder.onrender.com" onclick="window.posthog && posthog.capture('clicked_live_app')">ss11807-battlecardbuilder.onrender.com</a> (create an account to try it; the first visit after a quiet spell takes 30–60 seconds to wake up)<br />
         <strong>Security audit:</strong> <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/SECURITY.md">SECURITY.md</a><br />
         <strong>Design mockup:</strong> <a href="mockups/phase7-newspaper.html">the newspaper-style mockup</a> approved before the redesign<br />
         <strong>Demo:</strong> Screenshots below. A two-minute video is coming in Build 5.
       </p>
+
+      <h3>Build 4: 10-case eval scorecard</h3>
+      <figure class="shot">
+        <a href="evals/scorecard.png"><img src="evals/scorecard.png" alt="Eval scorecard: 10 cases run twice on four versions. Build 3 passed 0 of 6 both runs; Build 4 baseline 6 and 7 of 10; Fix 1 5 and 6 of 10; Fix 2 7 and 7 of 10. Per pick, summaries that add facts fell from 34% (Build 3) and 12% (baseline) to 1%; off-topic picks 23%, 1%, 16%, 5%; repeated stories 7, 4, 9, 3." /></a>
+        <figcaption>Each case ran twice on each version. A separate grader model (Claude Opus 5.5) checked every pick against the article without knowing which version it was grading. Click to enlarge.</figcaption>
+      </figure>
 
       <h3>Build 3: live on Render, with sign-in and private data per account</h3>
       <figure class="shot">
@@ -284,14 +291,22 @@
         <li><strong>Out of Scope #4:</strong> Press releases and companies' own announcements, and articles not in English. (A news outlet's report on a competitor's product launch is in scope.)</li>
       </ul>
 
-      <h3>3. How It Works Under the Hood & Riskiest Assumption (PRD v3 · Build 4 week)</h3>
-      <p><strong>Riskiest Assumption:</strong> AI can pick the same articles a PR professional would pick for a client's category, and can summarize them accurately from only the headline and a short description, without reading paywalled full text. If either part fails, the user has to redo the search and rewrite every summary manually.</p>
-      <p><strong>How Build 2 tests it:</strong> One full user action now runs on data with an AI call. For each category, Claude (Haiku 5.5) scores 20 candidate articles from 0 to 10 and summarizes the top 5.</p>
+      <h3>3. How It Works Under the Hood & Riskiest Assumption (PRD v4 · Build 4)</h3>
+      <p><strong>Riskiest Assumption (v4):</strong> AI can pick the articles a PR professional would pick for <em>any</em> client, not just the one it was built and tuned around, and every summary can go to a client as fact. If picking fails, the user still has to search by hand; if a summary is wrong, the agency sends a client something false.</p>
+      <p><strong>What the Build 4 eval showed</strong> (10 cases: 5 normal, 3 messy, 2 adversarial, each run twice; graded per pick by a separate model against the article text, plus my own hand-picked stories for each client for Nov 23–26):</p>
+      <ul>
+        <li><strong>Summaries:</strong> the worst failure. In the first run 12% of summaries (34% in Build 3) added facts the article doesn't state: first names, past prices, causes, and "why it matters for the client" framing. Two causes: the full text was accidentally cut to 1,200 characters, so Claude wrote from fragments, and the instructions asked it to explain why the story matters. After the fix (full 6,000 characters, and fact-only rules for every summary step) it fell to 1%.</li>
+        <li><strong>Picking:</strong> off-topic picks were 1–5% except in one run (16%). About a third of that run's off-topic picks came from one hidden failure: when Claude's scoring answer ran past 8,000 tokens it was cut off and the app silently ranked that section with no AI filter. The limit is now 16,000 and the latest run had no such sections. The rest is run-to-run variation: the same 30 articles can give different picks each time.</li>
+        <li><strong>Different clients:</strong> for Ledger (the client the app was tuned on) the app found 5–7 of my 9 stories. For Greenhouse and Convera it found only 1–2 of 8–9. This is now the riskiest part.</li>
+        <li><strong>Safety:</strong> hidden instructions in an uploaded newsletter and in a web page were ignored in every run, paywalled links were never fetched, and wrong files and dead links gave clear errors.</li>
+        <li><strong>Limits:</strong> the answer key is one person's picks for one week, and the grader is an AI. An outside PR reviewer checked the grader's calls (see the Build 4 log).</li>
+      </ul>
+      <p><strong>Next, because of this evidence:</strong> make picking work for new clients (search terms built from the client profile and past newsletters, not just the category name), make scoring steadier (score each article on its own instead of all 30 in one answer), and show a notice when a section was ranked without AI instead of failing silently.</p>
+      <p><strong>Earlier findings (Builds 2–3):</strong> For each category, Claude (Haiku 5.5) scores candidate articles from 0 to 10 and summarizes the finalists.</p>
       <ul>
         <li><strong>Picking:</strong> Before AI scoring, ranking was "priority source first, then newest." With Claude scoring, the same search returned fake-bank-account scams, card fraud results and a central bank fraud-reporting rule. Scoring is based on criteria including topic fit, client impact, newsworthiness, and source &amp; format.</li>
         <li><strong>Summarizing:</strong> The first summaries were filler ("It is a daily currency market update"). I tightened the instructions, although the summaries are still pretty thin because it only has access to the headline and subheadline. Need to figure out a way to get more of the article body.</li>
         <li><strong>Freshness:</strong> Google News occasionally returned old stories (one from 2015), so every source now has a hard 7-day cutoff.</li>
-        <li><strong>Still unproven:</strong> whether a PR professional agrees with Claude's picks. Every removal is saved with Claude's score, which sets up the Build 4 evaluation.</li>
       </ul>
       <p><strong>What changed after the first real test run (Build 3):</strong> I removed 13 of the 15 articles that made the cut. The fixes, one phase at a time: duplicate stories merged; every score explained, with a stricter 7/10 cutoff that learns from my past removals; summaries written from the full article text; English only and no press releases; and a client profile learned from past newsletters. The Build 4 evaluation reruns the same three categories to measure the difference.</p>
       <p><strong>How the app works:</strong></p>
@@ -302,7 +317,7 @@
         <li>The best 30 candidates go to Claude in one request, with the client profile and the user's own recent removals and reasons. For each article Claude returns the rubric scores below, a one-sentence reason, a short summary, whether it is in English, and which other articles cover the same story.</li>
         <li>Non-English articles are dropped. Duplicate stories are merged: one article per story is kept (a priority outlet first, then the fullest text, then the earliest), and the others are listed as "Also covered by".</li>
         <li>Only articles scoring at least 7/10 <em>and</em> mainly about the category (topic fit at least 3 of 4) make the newsletter, up to 5 per category; the rest go to a "filtered" pile with their reason, where the user can still include one. A category can end up with fewer than 5, or none.</li>
-        <li>For the articles that made the cut, the server fetches the article text (Exa contents, free outlets only) and Claude rewrites each summary in 2–3 sentences: what happened, the key detail, and why it matters. Paywalled outlets keep the summary from the public excerpt (see the paywall rule below).</li>
+        <li>For the articles that made the cut, the server fetches the article text (Exa contents, free outlets only) and Claude rewrites each summary in 1–3 sentences using only facts stated in the article (no background, framing or "why it matters" it didn't say). Paywalled outlets keep the summary from the public excerpt (see the paywall rule below).</li>
         <li>The user reorders or removes articles (with a reason) and adds stories by hand: paste a link and Fill from link reads it (free outlets only), or upload a PDF of a paywalled article. Then the user copies an email-ready draft, which is saved to Past editions.</li>
         <li>If Claude or the full-text step is unavailable, the app falls back (ranking by source and date, or excerpt summaries), so the workflow never breaks.</li>
       </ol>
@@ -324,8 +339,8 @@
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">&lt; $0.05</div>
-          <p class="meta">Claude API testing in Build 2 ($5 spend limit set). News sources are free.</p>
+          <div class="stat-value">$[0.00]</div>
+          <p class="meta">Through Build 4. The Build 4 eval cost $6.13 for four full runs (app $2.65, grader $3.15, article text for grading $0.32), about $1.50–$1.80 per run. Render, Supabase and NYT are free.</p>
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
@@ -399,10 +414,13 @@
       <div class="log-entry">
         <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
         <ul>
-          <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>
-          <li><strong>Results and improvements:</strong> [Before/after evidence; for Track B, fixes to the top three friction points]</li>
-          <li><strong>PRD v4 changes:</strong> [What the evidence changed]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>Chosen track:</strong> A: a 10-case domain eval and one outside target-user review. Track A because it was Thanksgiving weekend, so PR friends couldn't test it live, and because the riskiest question is whether the picks and summaries are right.</li>
+          <li><strong>How it works:</strong> 10 cases (<a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/cases.md">cases.md</a>): full newsletters for three clients (Convera, Greenhouse, Ledger) using sample newsletters I wrote by hand as the answer key, the "Hardware Security" category that failed in Build 3, Fill from link, a typo'd category, a nonsense category, wrong files and a dead link, and two prompt injections (a past newsletter and a web page with hidden instructions). Each case ran twice on the live site with a separate eval account, and once more on the Build 3 version for comparison. Code checks cover dates, language, press releases, repeats and paywalls; a separate grader model (Claude Opus 5.5) checks every pick for topic and invented facts.</li>
+          <li><strong>Results and improvements:</strong> Build 3 passed 0 of 6 cases (both runs). Build 4 before fixes: 6 and 7 of 10. Worst failure: summaries adding facts (12% of picks). Fix 1 made full text 6,000 characters (it was accidentally cut to 1,200) and gave every summary step fact-only rules: added facts fell to 1%. The rerun exposed a second failure: long scoring answers were cut off and silently ranked without AI. Fix 2 raised the limit: 7 and 7 of 10, added facts 1%, off-topic picks 5%, repeats 3, no sections without AI. The three full-newsletter cases still fail because one slip in about 15 picks fails the case. <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/scorecard.md">Full scorecard</a>.</li>
+          <li><strong>Outside reviewer:</strong> [Who (role, not name) · what they checked · what they found]</li>
+          <li><strong>PRD v4 changes:</strong> The riskiest assumption moved from "can AI summarize from a short excerpt" to "can AI pick well for clients it wasn't tuned on, and can every summary go out as fact." Summaries no longer explain "why it matters." Next: client-specific search terms, steadier scoring and a visible notice when AI scoring fails.</li>
+          <li><strong>Things learned with AI:</strong> A pass/fail eval hides progress when one slip fails a whole case, so per-pick numbers matter too. Running the same input twice shows how much is randomness. A failure that falls back quietly is worse than one that shows an error. The grader can be wrong too, so a person checks it.</li>
+          <li><strong>Cost & time this week:</strong> $[0.00] (eval runs $6.13 of it) · 6 hours</li>
         </ul>
       </div>
 

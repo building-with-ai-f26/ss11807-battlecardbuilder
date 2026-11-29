@@ -32,7 +32,8 @@ app/
                     (their token, RLS) and Claude gets up to 20 as examples; the client profile
                     (learned_profile) is passed in too. add_full_text_summaries() then fetches the
                     finalists' text from Exa /contents (never for paywalled outlets) and Claude
-                    rewrites their summaries in 2-3 sentences.
+                    rewrites their summaries in 1-3 sentences using only facts in the article
+                    (FACT_RULES, shared by every summary step).
                     POST /api/pdf: an uploaded PDF of a paywalled article → headline, source,
                     summary (not saved).
                     POST /api/article: one manually added link → headline, source, summary
@@ -75,6 +76,12 @@ tests/
                     without a valid token and is rate limited, /api/config never sends a secret.
   live_rls_check.py Not run by unittest: checks Row Level Security against the real Supabase
                     (--server, --site URL, --limits).
+evals/
+  run_evals.py      Build 4 eval runner: 10 cases (cases.md), code checks + a grader model, scorecard.
+  cases.md          The cases and the rules for a pass.
+  answer_key.json   My hand-picked stories per client for Nov 23-26 (from my sample newsletters).
+  results/          Saved runs (build3, baseline, after-fix, after-fix-2) and their logs.
+  scorecard.*       Pass/fail per case and per-pick grades for every saved run.
 SECURITY.md         Security audit: what was checked on the live site, found, fixed, and what is left.
 .env.example        Names of the API keys the app reads. Copy to .env; never commit .env.
 ```
@@ -89,7 +96,7 @@ SECURITY.md         Security audit: what was checked on the live site, found, fi
   5. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (required: without them the sign-in page says sign-in isn't set up and the API refuses requests). One-time Supabase setup is under Shipping below. Never add the Supabase secret key; nothing uses it.
 - **Run locally:** `python3 app/server.py` from the repo root, then open http://localhost:8000 (Ctrl+C to stop). The first lines printed say which sources (Exa, NYT, or Google News/GNews), Claude scoring and sign-in are on.
 - **Run deterministic tests:** `python3 -m unittest discover tests` (no internet or keys needed; costs nothing).
-- **Run model evals:** Not built yet (planned for Build 4).
+- **Run model evals (costs money, ask first):** `python3 evals/run_evals.py --target live --label <name>` runs the 10 cases in `evals/cases.md` twice on the live site, signed in as a separate eval account (`EVAL_EMAIL`, `EVAL_PASSWORD` in `.env`). `--target local` uses the local server, `--target build3` the Build 3 version; `--cases 1,5` runs only some cases. Results go to `evals/results/<name>.json` and `.log`; `--scorecard` rebuilds `evals/scorecard.md` and `.html` (then screenshot the HTML for `scorecard.png`). One full run costs about $1.50–$1.80 (app about $0.75, grader Claude Opus 5.5 about $0.65–$0.95) and uses about 20 of the eval account's 30 searches an hour, so wait an hour between full runs. Never upload `evals/answer_key.json`'s sample newsletters as a client's past newsletters.
 - **Cost (measured Nov 26):** Exa about $0.027–$0.029 per category (priority search: 10 results; open search: 20 results; both with highlights; plus up to 6,000 characters of article text for each free finalist). Claude about $0.004–$0.005 per category (30 candidates scored with the four-part rubric, plus one call rewriting the finalists' summaries). So about $0.10 per 3-category newsletter, almost all Exa. Extras: reading a past newsletter about $0.0003, Fill from link or a PDF about $0.001 each. NYT is free. Each section's details line on the page shows its cost.
 
 ## 4. Ask me first
