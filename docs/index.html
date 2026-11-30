@@ -299,9 +299,9 @@
         <li><strong>Picking:</strong> off-topic picks were 1–5% except in one run (16%). About a third of that run's off-topic picks came from one hidden failure: when Claude's scoring answer ran past 8,000 tokens it was cut off and the app silently ranked that section with no AI filter. The limit is now 16,000 and the latest run had no such sections. The rest is run-to-run variation: the same 30 articles can give different picks each time.</li>
         <li><strong>Different clients:</strong> for Ledger (the client the app was tuned on) the app found 5–7 of my 9 stories. For Greenhouse and Convera it found only 1–2 of 8–9. This is now the riskiest part.</li>
         <li><strong>Safety:</strong> hidden instructions in an uploaded newsletter and in a web page were ignored in every run, paywalled links were never fetched, and wrong files and dead links gave clear errors.</li>
-        <li><strong>Limits:</strong> the answer key is one person's picks for one week, and the grader is an AI. An outside PR reviewer checked the grader's calls (see the Build 4 log).</li>
+        <li><strong>Limits:</strong> the answer key is one person's picks for one week, and the grader is an AI. An outside reviewer (not in PR) agreed with 2 of the grader's 3 off-topic calls and could not tell whether the flagged summary was wrong (see the Build 4 log). A review by a working PR professional is still needed.</li>
       </ul>
-      <p><strong>Next, because of this evidence:</strong> make picking work for new clients (search terms built from the client profile and past newsletters, not just the category name), make scoring steadier (score each article on its own instead of all 30 in one answer), and show a notice when a section was ranked without AI instead of failing silently.</p>
+      <p><strong>Next, because of this evidence:</strong> make picking work for new clients (search terms built from the client profile and past newsletters, not just the category name), make scoring steadier (score each article on its own instead of all 30 in one answer), and show a notice when a section was ranked without AI instead of failing silently. From the outside review: show the article text next to each summary so checking is fast, and make summaries sound less machine-written.</p>
       <p><strong>Earlier findings (Builds 2–3):</strong> For each category, Claude (Haiku 5.5) scores candidate articles from 0 to 10 and summarizes the finalists.</p>
       <ul>
         <li><strong>Picking:</strong> Before AI scoring, ranking was "priority source first, then newest." With Claude scoring, the same search returned fake-bank-account scams, card fraud results and a central bank fraud-reporting rule. Scoring is based on criteria including topic fit, client impact, newsworthiness, and source &amp; format.</li>
@@ -339,8 +339,8 @@
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">$[0.00]</div>
-          <p class="meta">Through Build 4. The Build 4 eval cost $6.13 for four full runs (app $2.65, grader $3.15, article text for grading $0.32), about $1.50–$1.80 per run. Render, Supabase and NYT are free.</p>
+          <div class="stat-value">≈ $7.16</div>
+          <p class="meta">Through Build 4: Builds 1–3 about $0.14, Build 4 $7.02 ($3.81 Claude API + $3.21 Exa). The Build 4 eval cost $6.13 for four full runs (app $2.65, grader $3.15, article text for grading $0.32), about $1.50–$1.80 per run. Render, Supabase and NYT are free.</p>
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
@@ -407,20 +407,24 @@
             (6) A newspaper-style redesign with a Press Pass masthead on every page, a Past editions sidebar, a one-line "Add a story" bar and quieter AI details.</li>
           <li><strong>What broke / changed in PRD:</strong> A Coinbase CEO story I expected in Cold Wallet was missing. I first suspected my earlier removal of a low-quality copy of it, but the real cause was the search: Exa only returned 10 results and the story ran on small outlets. The open search now returns 20 and the companies to watch steer it. Removal reasons are now applied for what they mean ("Low-quality source" marks down the outlet, not the story). I dropped the planned "Read on [Outlet] →" card for paywalled articles: they simply keep the excerpt summary. My first newspaper layout (lead story plus columns) was hard to edit, so the review page went back to one story per row with the new styling. Old .doc files can't be read on the free server, so users re-save them as .docx.</li>
           <li><strong>Things learned with AI:</strong> Debugging a missing result by checking each step (search, scoring, cutoff) instead of guessing, why a database change needs a backup first, how to check a design with a mockup before rebuilding, and that "paywalled" can be a simple editable list instead of clever detection.</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] ([Claude] + [Exa]) · [0] hours</li>
+          <li><strong>Cost & time this week:</strong> Counted in the Build 4 total below ($7.02 · 6 hours)</li>
         </ul>
       </div>
 
       <div class="log-entry">
         <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
         <ul>
-          <li><strong>Chosen track:</strong> A: a 10-case domain eval and one outside target-user review. Track A because it was Thanksgiving weekend, so PR friends couldn't test it live, and because the riskiest question is whether the picks and summaries are right.</li>
+          <li><strong>Chosen track:</strong> A: a 10-case domain eval and one outside review (the track asks for a target user; mine was not in PR, see below). Track A because it was Thanksgiving weekend, so PR friends couldn't test it live, and because the riskiest question is whether the picks and summaries are right.</li>
           <li><strong>How it works:</strong> 10 cases (<a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/cases.md">cases.md</a>): full newsletters for three clients (Convera, Greenhouse, Ledger) using sample newsletters I wrote by hand as the answer key, the "Hardware Security" category that failed in Build 3, Fill from link, a typo'd category, a nonsense category, wrong files and a dead link, and two prompt injections (a past newsletter and a web page with hidden instructions). Each case ran twice on the live site with a separate eval account, and once more on the Build 3 version for comparison. Code checks cover dates, language, press releases, repeats and paywalls; a separate grader model (Claude Opus 5.5) checks every pick for topic and invented facts.</li>
           <li><strong>Results and improvements:</strong> Build 3 passed 0 of 6 cases (both runs). Build 4 before fixes: 6 and 7 of 10. Worst failure: summaries adding facts (12% of picks). Fix 1 made full text 6,000 characters (it was accidentally cut to 1,200) and gave every summary step fact-only rules: added facts fell to 1%. The rerun exposed a second failure: long scoring answers were cut off and silently ranked without AI. Fix 2 raised the limit: 7 and 7 of 10, added facts 1%, off-topic picks 5%, repeats 3, no sections without AI. The three full-newsletter cases still fail because one slip in about 15 picks fails the case. <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/scorecard.md">Full scorecard</a>.</li>
-          <li><strong>Outside reviewer:</strong> [Who (role, not name) · what they checked · what they found]</li>
-          <li><strong>PRD v4 changes:</strong> The riskiest assumption moved from "can AI summarize from a short excerpt" to "can AI pick well for clients it wasn't tuned on, and can every summary go out as fact." Summaries no longer explain "why it matters." Next: client-specific search terms, steadier scoring and a visible notice when AI scoring fails.</li>
+          <li><strong>Outside reviewer:</strong> One outside reviewer who does not work in PR (so not a target user; PR contacts were away over Thanksgiving) went through a review pack: the scorecard, three summaries to check against the articles, three picks the grader had called off topic, and three questions. What they found:
+            (1) They agreed with the grader on two of the three borderline picks (cut the stock-market story and the Florida parade story) but would keep the SAP job-cuts story, so the grader may be a little too strict on "Economy" (a reader's view, not a PR professional's).
+            (2) They marked the Payoneer summary accurate, but answered "not sure" on the Australian hiring summary, the one the grader caught adding a comparison. A subtle added fact is hard to catch by skimming, so the app can't rely on the reader to catch it.
+            (3) A wrong summary makes the whole newsletter useless ("people use these for quick info"), so they'd check everything first.
+            (4) What it would take to use it: "present the full article alongside the blurb so I can skim." Biggest gap: summaries that sound like "AI slop".</li>
+          <li><strong>PRD v4 changes:</strong> The riskiest assumption moved from "can AI summarize from a short excerpt" to "can AI pick well for clients it wasn't tuned on, and can every summary go out as fact." Summaries no longer explain "why it matters." Next: client-specific search terms, steadier scoring and a visible notice when AI scoring fails; from the reviewer, the article text beside each summary and less AI-sounding summaries.</li>
           <li><strong>Things learned with AI:</strong> A pass/fail eval hides progress when one slip fails a whole case, so per-pick numbers matter too. Running the same input twice shows how much is randomness. A failure that falls back quietly is worse than one that shows an error. The grader can be wrong too, so a person checks it.</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] (eval runs $6.13 of it) · 6 hours</li>
+          <li><strong>Cost & time this week:</strong> $7.02 ($3.81 Claude API + $3.21 Exa; the eval runs were $6.13 of it) · 6 hours for the whole Build 4 week, including the fixes above</li>
         </ul>
       </div>
 
