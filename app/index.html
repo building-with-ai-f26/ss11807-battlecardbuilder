@@ -109,6 +109,7 @@
     button.primary { background: var(--ink); color: var(--paper); }
     button.primary:hover { background: #000; }
     button.small { padding: 5px 10px; font-size: 11px; }
+    .remove-category[hidden] { display: none; }
     button.link { border: 0; background: none; padding: 0; color: var(--muted); font-size: 11px; }
     button.link:hover { color: var(--ink); text-decoration: underline; background: none; }
     button.link.danger:hover { color: var(--accent); }
@@ -382,7 +383,8 @@ americanbanker.com</textarea>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
   <script src="/auth.js"></script>
   <script>
-    const MIN_CATEGORIES = 3;
+    const STARTING_CATEGORIES = 3;  // a new client starts with 3 blank categories
+    const MIN_CATEGORIES = 1;       // any of them can be removed, down to 1
     const MAX_CATEGORIES = 8;
 
     // PostHog event helper. Sends counts and scores only, never client names or article text.
@@ -517,7 +519,7 @@ americanbanker.com</textarea>
     if (location.protocol === "file:") $("file-warning").hidden = false;
 
     // ---------------------------------------------------------------
-    // Step 1: category inputs (min 3, extra ones removable)
+    // Step 1: category inputs (start with 3, any can be removed down to 1)
     // ---------------------------------------------------------------
     function addCategoryInput() {
       const list = $("category-list");
@@ -547,14 +549,16 @@ americanbanker.com</textarea>
           </div>
         </div>`;
 
-      if (list.children.length >= MIN_CATEGORIES) {
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "small remove-category";
-        remove.textContent = "× Remove";
-        remove.addEventListener("click", () => { row.remove(); renumberCategories(); });
-        row.querySelector(".category-row-head").appendChild(remove);
-      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "small remove-category";
+      remove.textContent = "× Remove";
+      remove.addEventListener("click", () => {
+        row.remove();
+        renumberCategories();
+        $("add-category").focus();
+      });
+      row.querySelector(".category-row-head").appendChild(remove);
       list.appendChild(row);
       renumberCategories();
       return row.querySelector(".cat-name");
@@ -562,12 +566,18 @@ americanbanker.com</textarea>
 
     function renumberCategories() {
       const rows = [...$("category-list").children];
-      rows.forEach((row, i) => { row.querySelector(".category-row-head label").textContent = `Category ${i + 1}`; });
+      rows.forEach((row, i) => {
+        row.querySelector(".category-row-head label").textContent = `Category ${i + 1}`;
+        const name = row.querySelector(".cat-name").value.trim();
+        const remove = row.querySelector(".remove-category");
+        remove.setAttribute("aria-label", `Remove category ${i + 1}${name ? ` (${name})` : ""}`);
+        remove.hidden = rows.length <= MIN_CATEGORIES;  // a newsletter needs at least one category
+      });
       $("add-category").hidden = rows.length >= MAX_CATEGORIES;
     }
 
     $("add-category").addEventListener("click", () => addCategoryInput().focus());
-    for (let i = 0; i < MIN_CATEGORIES; i++) addCategoryInput();
+    for (let i = 0; i < STARTING_CATEGORIES; i++) addCategoryInput();
 
     // ---------------------------------------------------------------
     // Step 1 → 2: fetch news for each category
@@ -1290,7 +1300,7 @@ americanbanker.com</textarea>
       $("learn-status").textContent = "";
       const cats = profile ? profile.categories : [];
       $("category-list").innerHTML = "";
-      for (let i = 0; i < Math.max(MIN_CATEGORIES, cats.length); i++) addCategoryInput();
+      for (let i = 0; i < (cats.length || STARTING_CATEGORIES); i++) addCategoryInput();
       [...document.querySelectorAll(".category-row")].forEach((row, i) => {
         const c = cats[i] || {};
         row.querySelector(".cat-name").value = c.name || "";
@@ -1298,6 +1308,7 @@ americanbanker.com</textarea>
         row.querySelector(".cat-exclude").value = c.exclude || "";
         row.querySelector(".cat-about").value = c.about || "";
       });
+      renumberCategories();  // labels the Remove buttons with the loaded names
       $("form-error").hidden = true;
     }
 
