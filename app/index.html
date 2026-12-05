@@ -13,6 +13,7 @@
         api_host: 'https://us.i.posthog.com',
         defaults: '2026-05-30',
         person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
+        capture_exceptions: true, // error tracking: unexpected errors show up in PostHog → Error tracking
     })
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -391,6 +392,15 @@ americanbanker.com</textarea>
     function track(event, props = {}) {
       try { if (window.posthog) posthog.capture(event, props); } catch (e) { /* analytics must never break the app */ }
     }
+
+    // Error tracking: sends the error message and which step failed. Never file names, article text or emails.
+    function reportError(where, err) {
+      try {
+        const error = err instanceof Error ? err : new Error(String(err));
+        if (window.posthog && posthog.captureException) posthog.captureException(error, { where });
+      } catch (e) { /* error reporting must never break the app */ }
+    }
+
     const FEEDBACK_REASONS = ["Off-topic", "Low-quality source", "Not this week", "Industry report"];
     const REPORT_WORDS = /\b(report|survey|index|outlook|whitepaper|white paper)\b/i;
 
@@ -652,6 +662,9 @@ americanbanker.com</textarea>
           if (!reason) state.order.push(id);
         });
         cat.ai = data.ai || { used: false };
+        // A section ranked without AI looks normal on the page, so report it (Build 4 eval: it happened silently).
+        if (cat.ai.error) reportError("ai_scoring", new Error(cat.ai.error));
+        if (cat.ai.full_text_error) reportError("full_text", new Error(cat.ai.full_text_error));
         cat.search = data.search || {};
         cat.status = "ok";
         track("category_loaded", {
@@ -666,6 +679,7 @@ americanbanker.com</textarea>
           ai_error: cat.ai.error ? true : false
         });
       } catch (err) {
+        if (location.protocol !== "file:") reportError("news_search", err);
         cat.status = "error";
         cat.error = location.protocol === "file:"
           ? "The local server isn't running (see the note at the top of the page)."
@@ -878,6 +892,7 @@ americanbanker.com</textarea>
         article.feedbackSaved = true;
         fb.error = "";
       } catch (err) {
+        reportError("save_feedback", err);
         fb.error = `Couldn't save feedback: ${err.message}`;
       }
       renderResults();
@@ -1030,6 +1045,7 @@ americanbanker.com</textarea>
         }
         track("link_read", { ok: true, paywalled: !!data.paywalled, cost_usd: data.cost_usd || 0 });
       } catch (err) {
+        reportError("fill_from_link", err);
         status.textContent = `Couldn't read the article: ${err.message}`;
         track("link_read", { ok: false });
       } finally {
@@ -1064,6 +1080,7 @@ americanbanker.com</textarea>
         status.textContent = `Done · $${data.cost_usd.toFixed(4)}. Check the fields${isWebUrl($("manual-url").value.trim()) ? "" : ", paste the article link above"}, then click Add article.`;
         track("pdf_read", { ok: true, cost_usd: data.cost_usd, size_kb: Math.round(file.size / 1024) });
       } catch (err) {
+        reportError("read_pdf", err);
         status.textContent = `Couldn't read the PDF: ${err.message}`;
         track("pdf_read", { ok: false });
       } finally {
@@ -1392,6 +1409,7 @@ americanbanker.com</textarea>
           cost += data.cost_usd;
           done++;
         } catch (err) {
+          reportError("read_past_newsletter", err);
           problems.push(`${file.name}: ${err.message}`);
         }
       }
