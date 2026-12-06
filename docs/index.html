@@ -183,13 +183,19 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4: live on Render, with sign-in, explained scoring, full-text summaries, per-client learning from past newsletters and a newspaper-style design, now tested with a 10-case eval (Track A)<br />
+        <strong>Current Status:</strong> Build 5 (final): live on Render, with sign-in, explained scoring, full-text summaries, per-client learning from past newsletters, a newspaper-style design, a 10-case eval (Track A) and error tracking<br />
         <strong>Eval:</strong> <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/cases.md">the 10 cases and rules</a> · <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/evals/scorecard.md">full scorecard with every failure</a><br />
         <strong>Live app:</strong> <a href="https://ss11807-battlecardbuilder.onrender.com" onclick="window.posthog && posthog.capture('clicked_live_app')">ss11807-battlecardbuilder.onrender.com</a> (create an account to try it; the first visit after a quiet spell takes 30–60 seconds to wake up)<br />
         <strong>Security audit:</strong> <a href="https://github.com/building-with-ai-f26/ss11807-battlecardbuilder/blob/main/SECURITY.md">SECURITY.md</a><br />
         <strong>Design mockup:</strong> <a href="mockups/phase7-newspaper.html">the newspaper-style mockup</a> approved before the redesign<br />
-        <strong>Demo:</strong> Screenshots below. A two-minute video is coming in Build 5.
+        <strong>Demo:</strong> The two-minute video is below, then screenshots. The demo uses made-up example clients (Fernvault, Larkspur Payments, Brightwell Hiring).
       </p>
+
+      <h3>Build 5: two-minute video</h3>
+      <div style="position:relative;width:100%;max-width:800px;aspect-ratio:16/9;margin:8px 0;">
+        <iframe src="https://www.youtube-nocookie.com/embed/IL6AykP0QUA" title="Press Pass: two-minute demo" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <p class="meta">Can't see it? <a href="https://youtu.be/IL6AykP0QUA">Watch on YouTube</a>.</p>
 
       <h3>Build 4: 10-case eval scorecard</h3>
       <figure class="shot">
@@ -291,7 +297,8 @@
         <li><strong>Out of Scope #4:</strong> Press releases and companies' own announcements, and articles not in English. (A news outlet's report on a competitor's product launch is in scope.)</li>
       </ul>
 
-      <h3>3. How It Works Under the Hood & Riskiest Assumption (PRD v4 · Build 4)</h3>
+      <h3>3. How It Works Under the Hood & Riskiest Assumption (Final PRD · Build 5)</h3>
+      <p><strong>Where the product ends up (Build 5):</strong> Press Pass does the core job end to end: a PR account person sets up a client once, gets this week's articles ranked and summarized for each section, keeps or cuts them, and copies an email-ready newsletter. The Build 4 eval showed the summaries now stick to the article (facts added in 1% of picks, down from 34% in Build 3) and that hidden instructions in pages and uploads are ignored. What still needs a person: checking every pick, because source quality varies a lot, and picking for clients the app hasn't learned yet. Build 5 added a way to remove categories (a newsletter can have one or two sections), error tracking, and a demo account with made-up clients.</p>
       <p><strong>Riskiest Assumption (v4):</strong> AI can pick the articles a PR professional would pick for <em>any</em> client, not just the one it was built and tuned around, and every summary can go to a client as fact. If picking fails, the user still has to search by hand; if a summary is wrong, the agency sends a client something false.</p>
       <p><strong>What the Build 4 eval showed</strong> (10 cases: 5 normal, 3 messy, 2 adversarial, each run twice; graded per pick by a separate model against the article text, plus my own hand-picked stories for each client for Nov 23–26):</p>
       <ul>
@@ -348,9 +355,9 @@
           <p class="meta">Measured Nov 26 per category: Exa about $0.027–$0.029 (two searches plus article text for the finalists) and Claude about $0.004–$0.005 (scoring 30 candidates, about 10,500 input and 5,000–7,000 output tokens at $0.10 / $0.50 per million, plus the full-text summaries). So a 3-category newsletter costs about $0.10, almost all of it Exa. Extras: reading a past newsletter about $0.0003, Fill from link or a PDF about $0.001 each. NYT, Render and Supabase are free.</p>
         </div>
         <div class="stat-box">
-          <div class="stat-label">User Evidence (Analytics from Build 2)</div>
-          <div class="stat-value">PostHog live</div>
-          <p class="meta">Verified Nov 15 on this Product Page (page views, the "See the Product" click) and the local app (page views, clicks, workflow events, and a full session replay: 1 builder session, 29 clicks). No outside users yet.</p>
+          <div class="stat-label">User Evidence</div>
+          <div class="stat-value">6 users</div>
+          <p class="meta">PostHog on this page and the live app: page views, workflow events (searches, removals with reasons, drafts copied) and session replays; error tracking since Dec 5. Signed-in people are identified by user id, never email. As of Dec 6: 6 people besides me used the live app, ran 16 searches and copied 6 newsletter drafts (my own testing and the demo and eval accounts are not counted). Plus one outside reviewer (Build 4).</p>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -431,9 +438,11 @@
       <div class="log-entry">
         <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
         <ul>
-          <li><strong>Launch Ops & Safety:</strong> [Verified no exposed keys, set spend cap, tested 2-minute rollback]</li>
-          <li><strong>2-Minute Video & Final Polish:</strong> [Link/embed above]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>What shipped:</strong> Any category can now be removed (down to one), so a newsletter can have one or two sections. Error tracking in PostHog: unexpected errors, failed searches and uploads, and any section ranked without AI are reported with the step that failed (no file names, article text or emails). A demo account with three made-up clients and a past edition, so Demo Day shows realistic data without anyone's real clients. My email addresses are now hidden in the Build 3 screenshots on this page.</li>
+          <li><strong>Launch Ops & Safety:</strong> No exposed keys: a scan of the whole repo history found only placeholders (such as <code>sk-ant-replace-with-your-key</code>), and the live site serves no secrets (<code>/.env</code> and the server code return 404; <code>/api/config</code> gives only the Supabase URL and publishable key). Spend cap: $5 a month on the live site's own Anthropic key. Error tracking checked with a test error that showed up in PostHog. Rate limits count per signed-in account, not per visitor header, so they can't be dodged by faking a header. Sign-up stays open through Demo Day so visitors can try it, then gets turned off. Rollback test (Dec 6): undid the error-tracking release with <code>git revert</code> and pushed; Render served the previous version 37 seconds later, then I reverted the revert and error tracking was live again 44 seconds later. Any bad release can be undone the same way.</li>
+          <li><strong>2-Minute Video & Final Polish:</strong> <a href="https://youtu.be/IL6AykP0QUA">Watch on YouTube</a> (embedded at the top of this page).</li>
+          <li><strong>Things learned with AI:</strong> Check the repo's whole history for keys, not just the current files. A setup bot (like PostHog's wizard) edits your code, so read what it changes before running it. An app can fail quietly, so errors need their own alerts, not just page views.</li>
+          <li><strong>Cost & time this week:</strong> $0.71 ($0.05 Claude API + $0.66 Exa, including setting up the demo account) · 2 hours</li>
         </ul>
       </div>
     </section>
