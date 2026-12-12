@@ -1,44 +1,12 @@
-# Sponsor Memo — Invest, Maintain, or Sunset
+Sabrina Seneviratne  
+Prof. Christian Grewell  
+Building With AI  
+December 14, 2026
 
-Keep the finished memo to **one page**. Publish it here, link it from your Product Page, and submit in Icerynk.
+# Press Pass Sponsor Memo
 
-**Due:** Monday, Dec 14, 2026 at noon, New York time  
-**Product:** [Project Name] ([Live URL](#))  
-**Builder:** [Your Name]
+I’m killing Press Pass. The app is a good starting point for a PR pro who has to create weekly news digests, but it isn’t something an agency could send to a client without careful review. I also no longer work in PR, so I’m not inclined to continue. Press Pass could set up a client once, score and summarize the week’s articles, keep or cut an article, and copy an email-ready newsletter. Six people in total ran Press Pass. The 10-case eval led to fixing summaries with made-up facts, decreasing it from 34% to 1%.
 
----
+Although it got the core workflow right, there are still gaps. The search misses some key stories, meaning PR pros still should do a manual sweep. Even with the NYT Article Search API, a “Crypto Regulation” search missed a relevant article on tokenized stocks because none of the search words appeared in the headline. Another issue is that paywalls limit the summaries. The app reads free articles in full but gets only a short preview of paywalled ones, so those summaries come out with a lot of fluff. The biggest issue is that this app needs careful review; it’s not something that a user can just generate and ship to a client. A user who isn't giving it careful review may not catch false summaries, articles on the same topic, or duplicate articles. A person still has to verify everything in the newsletter and do manual search themselves, which eats into the time saved by the app. Given the need for people to manually search and verify, I feel like an agency probably wouldn’t use it regularly or maybe would just use it for clients that don’t require a lot out of the news digest. Closing these gaps requires agency expertise and users to test it with, and I no longer have access to that. I’ve moved to in-house marketing, and many of my former PR colleagues have left agency work too. A marketing tool that tracks competitor moves in real-time would fit my job better, but honestly, I’d rather build something fun and creative next.
 
-## 1. Executive Call: `[INVEST / MAINTAIN / SUNSET]`
-*In 2–3 sentences, state your recommendation to a sponsor and the primary evidence behind your call.*
-
----
-
-## 2. Real Usage & Evidence
-*Who actually used the product (outside of you), what job did they use it for, and what happened?*
-
-- **Users & sessions (with PostHog evidence):** 
-- **What worked in their hands:** 
-- **Where they got stuck or what broke:** 
-
----
-
-## 3. Total Cost of Ownership (TCO) & Unit Economics
-*Total what it actually cost to build and run over the 6-week sprint.*
-
-| Cost Category | Actual Spend | Notes |
-| :--- | :--- | :--- |
-| **Coding Agent / Build Tokens** | `$` | |
-| **Runtime Inference / API Calls** | `$` | Avg `$___` per user task |
-| **Hosting & Infrastructure** | `$` | |
-| **Builder Hours** | `___ hrs` | |
-| **Total Sprint Cost** | **`$___` + `___ hrs`** | |
-
----
-
-## 4. What Broke (and How You Recovered)
-*Name the most important failure modes—deterministic bugs, model hallucinations, latency, security/ops issues—and what your tests/evals caught (or missed).*
-
----
-
-## 5. Risks & Next 30 Days
-*If we **Invest** or **Maintain**, what are the top operational, security, or cost risks, and what is the concrete 30-day plan? If we **Sunset**, what did we learn and what should be archived?*
+In terms of costs, Press Pass cost about $7.87 and 21 hours to build. I used Supabase for the database which was free. I used a free NYT API but mostly relied on Exa to search for articles, which cost roughly $.10 per newsletter. I’m happy that I can now ship an app safely on my own. I know how to create sign-in with per-user data, implement a spend cap, rate limits, error tracking, and create evals that spot failures. I plan to use those skills to build a more creative-focused passion project.
